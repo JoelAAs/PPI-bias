@@ -88,9 +88,14 @@ wildcard_constraints:
 
 rule all:
     input:
-        # ML predef vs naive
-        "work_folder/classification/performance/predef_and_naive.tsv",
+        # Define sets for ILP input:
+        expand("work_folder/naive_split/matched_for_ppi-split/pos/{pos_set}_{neg_set}.csv",
+            pos_set=["hippie", "fdr", "pod"],
+            neg_set=["fdr", "pod"]),
 
+        # ML redef predef vs naive
+        "work_folder/classification/performance/predef_and_naive.png",
+        
         # Coessence
         expand("work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.png", network_type=network_types),
 
@@ -99,3 +104,4 @@ rule all:
 
         # Shared annotation
         expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.png", network_type=network_types),
+

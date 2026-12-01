@@ -103,4 +103,18 @@ rule join_hippie_extra_embeddings:
         """
 
 
-
+rule balanced_predef_splits:
+    """
+    Currently, the Bernett ILP cannot drop postive protein pairs resulting in a 
+        imbalance if the number of candidate negatives are too small.
+    Therefore, we will use the splits generated and rebalance them allowing for positives to be dropped.
+        Ofc this will break some of the balancing so we need to redo the bias analysis after
+    """
+    input:
+        ilp_data="results_matched/{pos_set}_{neg_set}-{state}/{split}.csv"
+    output:
+        balanced="results_matched/balanced/{pos_set}_{neg_set}-{state}/{split}.csv"
+    log:
+        "logs/results_matched/balanced/{pos_set}_{neg_set}-{state}/{split}.log"
+    script:
+        "scripts/balance_predefined_splits.py"

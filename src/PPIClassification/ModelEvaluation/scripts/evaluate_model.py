@@ -6,7 +6,7 @@ from sklearn.metrics import roc_curve, roc_auc_score
 from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import SplineTransformer
 import matplotlib.pyplot as plt
-
+from sklearn.linear_model import LogisticRegression
 
 def generate_and_plot_performance(model, X_test, y_test, pairs, unit_emb, roc_png):
     y_pred = model.predict_proba(X_test)[:, 1]
@@ -98,91 +98,23 @@ def centred_unit_embeddings(embedding_dict):
     E /= np.linalg.norm(E, axis=1, keepdims=True)
     return dict(zip(ids, E))
 
+def model_cosine_similarity(pairs, y_train, unit_emb):
+    cos = np.array([
+        np.dot(unit_emb[b], unit_emb[p]) for b, p in zip(pairs["bait"], pairs["prey"])
+        ]).reshape(-1, 1)
+    model = LogisticRegression(max_iter=1000)
+    model.fit(cos, y_train)
+    return model
 
-def adjusted_roc(y, y_pred, pairs, unit_emb):
-    # Covariate-adjusted ROC (Janes & Pepe 2009) for pair cosine similarity in embedding space.
-    # Negatives' mean score is modelled as a cubic spline of similarity (spread is constant
-    # over similarity), so the AROC is the ROC of the residuals score - mu(sim).
-    sim = np.array(
-        [np.dot(unit_emb[b], unit_emb[p]) for b, p in zip(pairs["bait"], pairs["prey"])]
-    ).reshape(-1, 1)
-    neg = y == 0
-    spline = SplineTransformer(n_knots=5, degree=3).fit(sim[neg])
-    mu = LinearRegression().fit(spline.transform(sim[neg]), y_pred[neg])
-    resid = y_pred - mu.predict(spline.transform(sim))
-    fpr, tpr, _ = roc_curve(y, resid)
-    return fpr, tpr, roc_auc_score(y, resid)
+def adjusted_roc(y_test, y_pred, test_pairs, y_train, train_pairs, unit_emb):
+    model = model_cosine_similarity(train_pairs, y_train, unit_emb)
+    cos_test = np.array([
+        np.dot(unit_emb[b], unit_emb[p])
+        for b, p in zip(test_pairs["bait"], test_pairs["prey"])
+    ]).reshape(-1, 1)
+    emb_pred_y = model.predict_proba(cos_test)[:, 1]
+    emb_only_roc = roc_auc_score(y_test, emb_pred_y)
+    adjusted_pred = y_pred - emb_pred_y
+    adjusted_roc = roc_auc_score(y_test, adjusted_pred)
 
-
-if __name__ == "__main__":
-    sys.stdout = sys.stderr = open(snakemake.log[0], "w")
-
-    network_type = snakemake.wildcards.network_type
-    if network_type == "undirectional":
-        flip_and_double = True
-    elif network_type == "directional":
-        flip_and_double = False
-    else:
-        raise ValueError(f"{network_type} is an invalid network value")
-
-    embedding_dict, embed_length = get_embedding_dict(
-        snakemake.input.protein_embeddings
-    )
-    X_test, y_test, pairs_test = get_dataset(
-        snakemake.input.test_pos,
-        snakemake.input.test_neg,
-        embedding_dict,
-        embed_length,
-        flip_and_double,
-    )
-    X_test_no, y_test_no, pairs_test_no = get_dataset(
-        snakemake.input.test_pos,
-        snakemake.input.test_neg_no,
-        embedding_dict,
-        embed_length,
-        flip_and_double,
-    )
-    model = joblib.load(snakemake.input.saved_model)
-    unit_emb = centred_unit_embeddings(embedding_dict)
-
-    roc_auc, roc_auc_adj, pos_accuracy, neg_accuracy, y_pred = (
-        generate_and_plot_performance(
-            model, X_test, y_test, pairs_test, unit_emb, snakemake.output.roc_png
-        )
-    )
-    roc_auc_no, roc_auc_adj_no, _, neg_accuracy_no, y_pred_no = (
-        generate_and_plot_performance(
-            model,
-            X_test_no,
-            y_test_no,
-            pairs_test_no,
-            unit_emb,
-            snakemake.output.roc_png_no,
-        )
-    )
-    pairs_test.assign(label=y_test, score=y_pred).to_csv(
-        snakemake.output.pred, sep="\t", index=False
-    )
-    pairs_test_no.assign(label=y_test_no, score=y_pred_no).to_csv(
-        snakemake.output.pred_no, sep="\t", index=False
-    )
-    n_samples_file = lambda path: pd.read_csv(path, sep="\t", usecols=["bait"]).shape[0]
-
-    samples_train_pos = n_samples_file(snakemake.input.train_pos)
-    samples_train_neg = n_samples_file(snakemake.input.train_neg)
-
-    with open(snakemake.output.metrics, "w") as f:
-        f.write(f"ROC: {roc_auc:.4f}\n")
-        f.write(f"Accuracy interaction: {pos_accuracy:.4f}\n")
-        f.write(f"Accuracy non-interaction: {neg_accuracy:.4f}\n")
-        y_test = y_test.astype(np.int32)
-        f.write(f"Samples (pos/neg): {sum(y_test)} / {len(y_test) - sum(y_test)}\n")
-        f.write(f"ROC NO: {roc_auc_no:.4f}\n")
-        f.write(f"Accuracy non-interaction NO: {neg_accuracy_no:.4f}\n")
-        f.write(f"Train Samples (pos/neg): {samples_train_pos}/{samples_train_neg}\n")
-        y_test_no = y_test_no.astype(np.int32)
-        f.write(
-            f"Samples NO (pos/neg): {sum(y_test_no)} / {len(y_test_no) - sum(y_test_no)}\n"
-        )
-        f.write(f"ROC adjusted: {roc_auc_adj:.4f}\n")
-        f.write(f"ROC adjusted NO: {roc_auc_adj_no:.4f}\n")
+    return emb_only_roc, adjusted_roc

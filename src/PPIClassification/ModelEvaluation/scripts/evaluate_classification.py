@@ -3,6 +3,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, average_precision_score
 from evaluate_model import get_embedding_dict, centred_unit_embeddings, adjusted_roc
 
@@ -16,7 +17,7 @@ def read_pairs(file, predef):
         df = pd.read_csv(file, sep="\t", dtype={"bait": str, "prey": str})
     return df
 
-def get_dataset(df, embedding_dict, flip_and_double):
+def get_dataset(df, embedding_dict, flip_and_double, read_x=True):
     """
     Features from a merged bait/prey/interaction set, undirected pairs are scored in both orientations
     """
@@ -26,11 +27,19 @@ def get_dataset(df, embedding_dict, flip_and_double):
         flipped = pairs.rename(columns={"bait": "prey", "prey": "bait"})
         pairs = pd.concat([pairs, flipped], ignore_index=True)
         y = np.concatenate([y, y])
-    X = np.hstack([
-        np.vstack([embedding_dict[b] for b in pairs["bait"]]),
-        np.vstack([embedding_dict[p] for p in pairs["prey"]])
-    ]).astype(np.float32)
+    if read_x:
+        X = np.hstack([
+            np.vstack([embedding_dict[b] for b in pairs["bait"]]),
+            np.vstack([embedding_dict[p] for p in pairs["prey"]])
+        ]).astype(np.float32)
+    else:
+        X = None
     return X, y, pairs
+
+def get_cosim_logistic(c, y):
+    model = LogisticRegression(C=c, max_iter=1000)
+    model.fit(c.reshape(-1, 1), y)
+    return model
 
 
 def main():
@@ -57,10 +66,12 @@ def main():
     train_df = read_pairs(snakemake.input.train, predef)
     test_df = read_pairs(snakemake.input.test, predef)
     X_test, y_test, pairs_test = get_dataset(test_df, embedding_dict, flip_and_double)
-
+    _, y_train, pairs_train =  get_dataset(train_df, embedding_dict, flip_and_double, read_x=False)
+    
     y_pred = model.predict_proba(X_test)[:, 1]
     y_pred_label = (y_pred >= 0.5).astype(np.int8)
-    _, _, roc_auc_adj = adjusted_roc(y_test, y_pred, pairs_test, unit_emb)
+    
+    emb_roc, roc_auc_adj = adjusted_roc(y_test, y_pred, pairs_test, y_train, pairs_train, unit_emb)
 
     metrics = pd.DataFrame([{
         "network_type": wc.network_type,
@@ -72,6 +83,7 @@ def main():
         "classifier": wc.classifier,
         "roc_auc": roc_auc_score(y_test, y_pred),
         "roc_auc_adj": roc_auc_adj,
+        "emb_roc": emb_roc,
         "pr_auc": average_precision_score(y_test, y_pred),
         "acc_I": (y_pred_label[y_test == 1] == 1).mean(),
         "acc_NI": (y_pred_label[y_test == 0] == 0).mean(),

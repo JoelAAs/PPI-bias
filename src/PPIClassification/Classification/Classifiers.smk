@@ -18,7 +18,7 @@ rule naive_xgboost:
 
 rule predef_xgboost:
     input:
-        train="results_matched/{pos_set}_{neg_set}-{state}/train.csv",
+        train="results_matched/balanced/{pos_set}_{neg_set}-{state}/train.csv",
         protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz"
     output:
         params="work_folder/classification/predef/xgboost/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_parameters.txt",

@@ -77,8 +77,8 @@ rule predef_model_metrics:
         predef=True
     input:
         saved_model="work_folder/classification/predef/{classifier}/model/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}.joblib",
-        train="results_matched/{pos_set}_{neg_set}-{state}/train.csv",
-        test="results_matched/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
+        train="results_matched/balanced/{pos_set}_{neg_set}-{state}/train.csv",
+        test="results_matched/balanced/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
         protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz"
     output:
         metrics="work_folder/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_metrics.tsv",
@@ -87,7 +87,7 @@ rule predef_model_metrics:
         "logs/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_metrics.log",
     threads: 1
     resources:
-        mem_gb=8,
+        mem_gb=10,
     script:
         "scripts/evaluate_classification.py"
 
@@ -111,13 +111,8 @@ rule predef_all_metrics:
 
 # rule plot_pair_embedding_cosine_similarity:
 #     params:
-#         score_col=lambda wildcards: {"fdr": "log_odds", "pod": "lower_bound_pod"}[wildcards.source],
-#         bait_col=f"{config['id_pattern']}_bait",
-#         prey_col=f"{config['id_pattern']}_prey",
-#         neg_limit=lambda wildcards:config["classification_sources"][wildcards.source]["negative"]["limits"][0],
 #     input:
-#         dataset=lambda wildcards: config["classification_sources"][wildcards.source]["path"].format(
-#             network_type=wildcards.network_type, dataset=wildcards.dataset),
+#         dataset="work_folder/naive_split/seed_{seed}_train/{network_type}/balanced/{pos_set}_{neg_set}{no}.tsv",
 #         protein_embeddings="work_folder/embeddings/canonical_{esm_model}_mean_max.csv.gz",
 #     output:
 #         emb_sim_vs_score="work_folder/classification/embedding_sim_auc/plots/{dataset}_{source}_{network_type}_{esm_model}_cosine_sim_vs_score.png",
@@ -139,3 +134,16 @@ rule compare_predef_naive:
         pr_na="work_folder/classification/performance/predef_and_naive.tsv"
     shell:
         "awk 'FNR > 1 || NR == 1' {input} > {output}"
+
+rule plot_predef_naive:
+    input:
+        metrics="work_folder/classification/performance/predef_and_naive.tsv"
+    output:
+        plot="work_folder/classification/performance/predef_and_naive.png",
+        delta="work_folder/classification/performance/predef_and_naive_delta_hrni_no.png"
+    log:
+        "logs/classification/performance/predef_and_naive.log"
+    resources:
+        mem_gb=1,
+    script:
+        "scripts/plot_predef_naive.R"
