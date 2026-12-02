@@ -96,6 +96,11 @@ rule all:
         # ML redef predef vs naive
         "work_folder/classification/performance/predef_and_naive.png",
         
+        # ML embedding vs xgboost
+        expand(
+            "work_folder/classification/naive_split/plots/{network_type}_{classifier}_embedding_auc.svg",
+             network_type="undirectional", classifier="xgboost"
+        ),
         # Coessence
         expand("work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.png", network_type=network_types),
 
@@ -105,3 +110,16 @@ rule all:
         # Shared annotation
         expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.png", network_type=network_types),
 
+        # Protein promiscuity
+        expand("work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_log_or.svg",
+            dataset=["ms", "y2h"]),
+    
+        # Degree comparison
+        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plot/{dataset}_bait_prey_detectability_correlation.png",
+            dataset=["ms", "y2h"]),
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plot/undirectional_flat_pod_bait_prey_degree_correlation.png",
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plot/undirectional_ms_fdr_bait_prey_degree_correlation.png",
+
+
+        # Supplementary_plots
+        "work_folder/plots/POD/undirectional/flat_detections_vs_tests.svg"

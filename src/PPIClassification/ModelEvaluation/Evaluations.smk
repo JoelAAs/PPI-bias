@@ -29,6 +29,7 @@ rule naive_model_metrics:
         saved_model="work_folder/classification/naive_split/{classifier}/model/{network_type}_{pos_set}_{neg_set}{no}_seed_{seed}_{esm_model}.joblib",
         train="work_folder/naive_split/seed_{seed}_train/{network_type}/balanced/{pos_set}_{neg_set}{no}.tsv",
         test="work_folder/naive_split/seed_{seed}_test/{network_type}/balanced/{pos_set}_{neg_set}{test_no}.tsv",
+        max_sim="work_folder/classification/embedding_sim_auc/train_test/{network_type}_{pos_set}_{neg_set}{no}_seed_{seed}_{esm_model}_neg_test_{test_no}_min_sim.tsv",
         protein_embeddings="work_folder/embeddings/canonical_{esm_model}_mean_max.csv.gz",
     output:
         metrics="work_folder/classification/naive_split/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}{no}_seed_{seed}_{esm_model}_test{test_no}_metrics.tsv",
@@ -79,7 +80,7 @@ rule predef_model_metrics:
         saved_model="work_folder/classification/predef/{classifier}/model/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}.joblib",
         train="results_matched/balanced/{pos_set}_{neg_set}-{state}/train.csv",
         test="results_matched/balanced/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
-        protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz"
+        protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz",
     output:
         metrics="work_folder/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_metrics.tsv",
         pred="work_folder/classification/predef/{classifier}/predictions/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_pred.tsv.gz",
@@ -147,3 +148,37 @@ rule plot_predef_naive:
         mem_gb=1,
     script:
         "scripts/plot_predef_naive.R"
+
+rule protein_embedding_cosine_similarity:
+    input:
+        protein_embeddings="work_folder/embeddings/canonical_{esm_model}_mean_max.csv.gz",
+    output:
+        emb_sim="work_folder/classification/embedding_sim_auc/pairwise_cosine_similarity_{esm_model}.npz",
+    log:
+        "logs/classification/embedding_sim_auc/protein_embedding_cosine_similarity_{esm_model}.log",
+    script:
+        "scripts/protein_embedding_cosine_similarity.py"
+
+
+rule min_embedding_similarity_between_train_test:
+    input:
+        train="work_folder/naive_split/seed_{seed}_train/{network_type}/balanced/{pos_set}_{neg_set}{no}.tsv",
+        test="work_folder/naive_split/seed_{seed}_test/{network_type}/balanced/{pos_set}_{neg_set}{test_no}.tsv",
+        emb_sim="work_folder/classification/embedding_sim_auc/pairwise_cosine_similarity_{esm_model}.npz",
+    output:
+        max_sim="work_folder/classification/embedding_sim_auc/train_test/{network_type}_{pos_set}_{neg_set}{no}_seed_{seed}_{esm_model}_neg_test_{test_no}_min_sim.tsv",
+    log:
+        "logs/classification/embedding_sim_auc/train_test/{network_type}_{pos_set}_{neg_set}{no}_seed_{seed}_{esm_model}_neg_test_{test_no}_min_sim.log",
+    script:
+        "scripts/set_wise_min_embedding_distance.py"
+
+
+rule prediction_acc_1nn_to_xgboost:
+    input:
+        all_metrics=expand("work_folder/classification/naive_split/{{classifier}}/all_metrics_{{network_type}}_{esm_model}.tsv",
+            esm_model=config["naive_split"]["esm_model"]
+        )
+    output:
+        plot="work_folder/classification/naive_split/plots/{network_type}_{classifier}_embedding_auc.svg",
+    script:
+        "scripts/plot_1nn_to_xgboost_auc.R"

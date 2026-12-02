@@ -52,10 +52,8 @@ check_lognorm <- function(data, t = 1, myseed = 1, n_sims = 100) {
 
 check_degree_distributions <- function(degree, t, n_sim = 500) {
   degree <- degree[degree != 0]
-  # Filtered out self-interactions are still part of the searchspace.
 
   pl_fit <- check_powerLaw(degree, t = t, myseed = 1234, n_sim)
-  # LN needs >= 4 distinct degrees for estimate_xmin; drop the fit if it can't be estimated
   lognormal_fit <- tryCatch(
     check_lognorm(degree, t = t, myseed = 1234, n_sim),
     error = function(e) list(bs_p = list(p = NA), fit = NULL)
@@ -76,9 +74,8 @@ get_degree_distro <- function(
   column_name,
   directed = TRUE
 ) {
-  min_detection <- c(posterior = 0.1, lower_bound_pod = 0.02)
   interaction_df <- interaction_df[
-    get(column_name) >= min_detection[[column_name]]
+    get(column_name) >= min(detection_limits)
   ]
   degree <- function(df, value_col, role_col, detection_lim) {
     df <- df[get(value_col) >= detection_lim]
@@ -115,7 +112,7 @@ get_degree_distro <- function(
     )
 
     if (directed) {
-      both_roles <- degree_df[!is.na(degree_bait) & !is.na(degree_prey)]
+      both_roles <- degree_df[!is.na(degree_bait) & !is.na(degree_prey)] # Drop proteins without bait and prey representation
       rho <- cor(
         both_roles$degree_bait,
         both_roles$degree_prey,
@@ -129,7 +126,7 @@ get_degree_distro <- function(
     } else {
       degree_df[is.na(degree_bait), degree_bait := 0L]
       degree_df[is.na(degree_prey), degree_prey := 0L]
-      degree_df[, degree := degree_bait + degree_prey]
+      degree_df[, degree := degree_bait + degree_prey] # only used when network is undirected, then the proteins are stored as nameA < nameB in the columns.
     }
 
     degree_df[, detection := detection_limit]
@@ -317,25 +314,27 @@ main <- function() {
     stop("unknown network_type: ", nt)
   }
 
-  check_and_plot(
-    snakemake@input$pod_data,
-    "lower_bound_pod",
-    snakemake@params$pod_limits,
-    directed,
-    snakemake@output$pod_degree,
-    snakemake@output$plot_bait_prey_cor_pod,
-    snakemake@output$plot_distributions_pod
-  )
-
-  check_and_plot(
-    snakemake@input$fdr_data,
-    "posterior",
-    snakemake@params$fdr_limits,
-    directed,
-    snakemake@output$fdr_degree,
-    snakemake@output$plot_bait_prey_cor_fdr,
-    snakemake@output$plot_distributions_fdr
-  )
+  if (!is.null(snakemake@params$pod_limits)) {
+    check_and_plot(
+      snakemake@input$pod_data,
+      "lower_bound_pod",
+      snakemake@params$pod_limits,
+      directed,
+      snakemake@output$pod_degree,
+      snakemake@output$plot_bait_prey_cor_pod,
+      snakemake@output$plot_distributions_pod
+    )
+  } else {
+    check_and_plot(
+      snakemake@input$fdr_data,
+      "posterior",
+      snakemake@params$fdr_limits,
+      directed,
+      snakemake@output$fdr_degree,
+      snakemake@output$plot_bait_prey_cor_fdr,
+      snakemake@output$plot_distributions_fdr
+    )
+  }
 }
 
 main()

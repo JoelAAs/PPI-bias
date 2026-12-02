@@ -117,4 +117,4 @@ def adjusted_roc(y_test, y_pred, test_pairs, y_train, train_pairs, unit_emb):
     adjusted_pred = y_pred - emb_pred_y
     adjusted_roc = roc_auc_score(y_test, adjusted_pred)
 
-    return emb_only_roc, adjusted_roc
+    return emb_pred_y, emb_only_roc, adjusted_roc
