@@ -70,6 +70,18 @@ set-resources:
   get_model_metrics_permuted:
     mem_mb: 81920
     cpus_per_task: 10
+  test_detectability_distribution:
+    mem_mb: 40960
+    cpus_per_task: 125
+    runtime: 420
+  test_pod_degree_distribution:
+    mem_mb: 16384
+    cpus_per_task: 48
+    runtime: 420
+  test_fdr_degree_distribution:
+    mem_mb: 16384
+    cpus_per_task: 48
+    runtime: 420
 jobs: 10
 latency-wait: 60
 retries: 0

@@ -89,37 +89,39 @@ wildcard_constraints:
 rule all:
     input:
         # Define sets for ILP input:
-        expand("work_folder/naive_split/matched_for_ppi-split/pos/{pos_set}_{neg_set}.csv",
-            pos_set=["hippie", "fdr", "pod"],
-            neg_set=["fdr", "pod"]),
+        # expand("work_folder/naive_split/matched_for_ppi-split/pos/{pos_set}_{neg_set}.csv",
+        #     pos_set=["hippie", "fdr", "pod"],
+        #     neg_set=["fdr", "pod"]),
 
-        # ML redef predef vs naive
-        "work_folder/classification/performance/predef_and_naive.png",
+        # # ML redef predef vs naive
+        # "work_folder/classification/performance/predef_and_naive.png",
         
-        # ML embedding vs xgboost
-        expand(
-            "work_folder/classification/naive_split/plots/{network_type}_{classifier}_embedding_auc.svg",
-             network_type="undirectional", classifier="xgboost"
-        ),
-        # Coessence
-        expand("work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.png", network_type=network_types),
+        # # ML embedding vs xgboost
+        # expand(
+        #     "work_folder/classification/naive_split/plots/{network_type}_{classifier}_embedding_auc.svg",
+        #      network_type="undirectional", classifier="xgboost"
+        # ),
+        # # Coessence
+        # expand("work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.png", network_type=network_types),
 
-        # Coexp
-        expand("work_folder/analysis/coexpression/plots/{network_type}_expression_or_barplot.png", network_type=network_types),
+        # # Coexp
+        # expand("work_folder/analysis/coexpression/plots/{network_type}_expression_or_barplot.png", network_type=network_types),
 
-        # Shared annotation
-        expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.png", network_type=network_types),
+        # # Shared annotation
+        # expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.png", network_type=network_types),
 
-        # Protein promiscuity
-        expand("work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_log_or.svg",
-            dataset=["ms", "y2h"]),
+        # # Protein promiscuity
+        # expand("work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_log_or.svg",
+        #     dataset=["ms", "y2h"]),
     
-        # Degree comparison
-        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plot/{dataset}_bait_prey_detectability_correlation.png",
+        # # Degree comparison
+        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_pvalues.tsv",
             dataset=["ms", "y2h"]),
-        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plot/undirectional_flat_pod_bait_prey_degree_correlation.png",
-        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plot/undirectional_ms_fdr_bait_prey_degree_correlation.png",
 
+        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/{network_type}_{dataset}_detectability_pvalues.tsv",
+            source=["pod", "fdr"],
+            network_type="undirectional",
+            dataset="ms"),
 
         # Supplementary_plots
-        "work_folder/plots/POD/undirectional/flat_detections_vs_tests.svg"
+        # "work_folder/plots/POD/undirectional/flat_detections_vs_tests.svg"
