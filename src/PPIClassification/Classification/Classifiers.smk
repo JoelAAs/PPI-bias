@@ -18,18 +18,18 @@ rule naive_xgboost:
 
 rule predef_xgboost:
     input:
-        train="results_matched/balanced/{pos_set}_{neg_set}-{state}/train.csv",
+        train="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{state}/train.csv",
         protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz"
     output:
-        params="work_folder/classification/predef/xgboost/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_parameters.txt",
-        saved_model="work_folder/classification/predef/xgboost/model/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}.joblib",
+        params="work_folder/classification/predef/xgboost/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_parameters.txt",
+        saved_model="work_folder/classification/predef/xgboost/model/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}.joblib",
     log:
-        "logs/classification/predef/xgboost/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_model.log",
+        "logs/classification/predef/xgboost/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_model.log",
     threads: 10
     resources:
         mem_gb=40,
     params:
-        random_state=1234,
+        random_state=lambda wildcards: int(wildcards.seed),
         predef=True
     script:
         "scripts/ppi_classify_xgboost.py"

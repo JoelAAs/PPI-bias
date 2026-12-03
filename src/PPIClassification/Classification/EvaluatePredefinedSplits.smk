@@ -1,12 +1,20 @@
+# ILP output layout: results_matched/split{seed}/{pos_set}_{neg_set}/{split}{suffix}.csv
+# cand = negatives drawn from the HRNI candidate set, nonobs = ILP-sampled non-observed negatives
+ILP_STATE_SUFFIX = {"cand": "_ilp_candidates", "nonobs": "_ilp"}
 
 
 rule get_hippie_extra_sequences:
     input:
         splits=expand(
-            "results_matched/hippie_{neg_set}-{state}/{split}.csv",
+            "results_matched/split{seed}/hippie_{neg_set}/{split}{suffix}.csv",
+            seed=config["predef_split"]["seeds"],
             neg_set=["fdr", "pod"],
-            state=["cand", "nonobs"],
-            split=["train", "val", "test_balanced", "test_realistic"],
+            split=["train", "val", "test_balanced"],
+            suffix=list(ILP_STATE_SUFFIX.values()),
+        ) + expand(
+            "results_matched/split{seed}/hippie_{neg_set}/test_realistic.csv",
+            seed=config["predef_split"]["seeds"],
+            neg_set=["fdr", "pod"],
         ),
         canonical_fasta="work_folder/protein_sequences/uniprot_canonical.fasta",
     output:
@@ -111,10 +119,10 @@ rule balanced_predef_splits:
         Ofc this will break some of the balancing so we need to redo the bias analysis after
     """
     input:
-        ilp_data="results_matched/{pos_set}_{neg_set}-{state}/{split}.csv"
+        ilp_data=lambda wc: f"results_matched/split{wc.seed}/{wc.pos_set}_{wc.neg_set}/{wc.split}{ILP_STATE_SUFFIX[wc.state]}.csv"
     output:
-        balanced="results_matched/balanced/{pos_set}_{neg_set}-{state}/{split}.csv"
+        balanced="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{state}/{split}.csv"
     log:
-        "logs/results_matched/balanced/{pos_set}_{neg_set}-{state}/{split}.log"
+        "logs/results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{state}/{split}.log"
     script:
         "scripts/balance_predefined_splits.py"

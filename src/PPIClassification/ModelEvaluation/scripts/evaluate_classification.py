@@ -53,11 +53,10 @@ def main():
     if predef:
         train_no = get_set_type[snakemake.wildcards.state]
         test_no = get_set_type[snakemake.wildcards.test_state]
-        seed = 0
     else:
         train_no = "no" if wc.no else "exp"
         test_no = "no" if wc.test_no else "exp"
-        seed = wc.seed
+    seed = wc.seed
 
     embedding_dict, _ = get_embedding_dict(snakemake.input.protein_embeddings)
     unit_emb = centred_unit_embeddings(embedding_dict)

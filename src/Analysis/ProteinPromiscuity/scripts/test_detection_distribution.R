@@ -120,7 +120,7 @@ get_interaction_distribution <- function(
 # }
 
 check_distributions <- function(detectability, t, n_sim = 1000) {
-    detectability <- detectability[detectability != 0]
+    detectability <- detectability[!is.na(detectability) & detectability != 0]
     # Filtered out self-interactions are still part of the searchspace.
 
     pl_fit <- check_powerLaw(detectability, t = t, myseed = 1234, n_sim)
@@ -162,8 +162,8 @@ main <- function() {
     )
 
     rm(df_pairs)
-    detectability_cor <- search_space_distributions[["bp_cor"]]
-    search_space_distributions[["bp_cor"]] <- NULL
+    detectability_cor <- detectabilities[["bp_cor"]]
+    detectabilities[["bp_cor"]] <- NULL
 
     fwrite(
         detectability_cor,
@@ -172,12 +172,12 @@ main <- function() {
     )
 
     fwrite(
-        rbindlist(search_space_distributions),
+        rbindlist(detectabilities),
         snakemake@output$detectabilites,
         sep = "\t"
     )
 
-    fits <- lapply(search_space_distributions, function(x) {
+    fits <- lapply(detectabilities, function(x) {
         list(
             bait = check_distributions(x$p_bait, t = snakemake@threads),
             prey = check_distributions(x$p_prey, t = snakemake@threads)

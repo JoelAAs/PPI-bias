@@ -8,28 +8,42 @@ default-resources:
   slurm_account: ieo
   mem_mb: 2048
   cpus_per_task: 2
-  runtime: 360 # 6 h
+  runtime: 360
 set-resources:
   get_esm2_embeddings:
-    slurm_partition: short  # or medium/long based on your needs
+    slurm_partition: short  
     slurm_constraint: gpu
     slurm_extra: "'--gpus=nvidia_h200'"
     mem_mb: 48000 
-    cpus_per_task: 8  # Pair with sufficient CPUs (node has 96 total)
+    cpus_per_task: 8 
     runtime: 60  # Adjust based on partition limits (short=8h max)
   get_esmc_embeddings:
     slurm_partition: short  # or medium/long based on your needs
     slurm_constraint: gpu
     slurm_extra: "'--gpus=nvidia_h200'"
     mem_mb: 48000
-    cpus_per_task: 8  # Pair with sufficient CPUs (node has 96 total)
+    cpus_per_task: 8  
     runtime: 60  # Adjust based on partition limits (short=8h max)
   get_prostT5_embeddings:
     slurm_partition: short  # or medium/long based on your needs
     slurm_constraint: gpu
     slurm_extra: "'--gpus=nvidia_h200'"
     mem_mb: 48000
-    cpus_per_task: 8  # Pair with sufficient CPUs (node has 96 total)
+    cpus_per_task: 8  
+    runtime: 120  # ProstT5 encoder (~1.2B params) is ~2x ESM2-650M
+  get_hippie_extra_esm2_embeddings:
+    slurm_partition: short  # or medium/long based on your needs
+    slurm_constraint: gpu
+    slurm_extra: "'--gpus=nvidia_h200'"
+    mem_mb: 48000
+    cpus_per_task: 8  
+    runtime: 120  # ProstT5 encoder (~1.2B params) is ~2x ESM2-650M
+  get_hippie_extra_prostT5_embeddings:
+    slurm_partition: short  # or medium/long based on your needs
+    slurm_constraint: gpu
+    slurm_extra: "'--gpus=nvidia_h200'"
+    mem_mb: 48000
+    cpus_per_task: 8  
     runtime: 120  # ProstT5 encoder (~1.2B params) is ~2x ESM2-650M
   # DataSplit
   maxflow_splits:

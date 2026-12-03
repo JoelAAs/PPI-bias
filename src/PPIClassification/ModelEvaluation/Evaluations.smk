@@ -77,15 +77,15 @@ rule predef_model_metrics:
     params:
         predef=True
     input:
-        saved_model="work_folder/classification/predef/{classifier}/model/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}.joblib",
-        train="results_matched/balanced/{pos_set}_{neg_set}-{state}/train.csv",
-        test="results_matched/balanced/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
+        saved_model="work_folder/classification/predef/{classifier}/model/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}.joblib",
+        train="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{state}/train.csv",
+        test="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
         protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz",
     output:
-        metrics="work_folder/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_metrics.tsv",
-        pred="work_folder/classification/predef/{classifier}/predictions/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_pred.tsv.gz",
+        metrics="work_folder/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_metrics.tsv",
+        pred="work_folder/classification/predef/{classifier}/predictions/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_pred.tsv.gz",
     log:
-        "logs/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_metrics.log",
+        "logs/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_metrics.log",
     threads: 1
     resources:
         mem_gb=10,
@@ -96,13 +96,14 @@ rule predef_model_metrics:
 rule predef_all_metrics:
     input:
         metrics=lambda wc: expand(
-            "work_folder/classification/predef/xgboost/metrics/{network_type}_{pos_set}_{neg_set}_{state}_{esm_model}_test_{test_state}_metrics.tsv",
+            "work_folder/classification/predef/xgboost/metrics/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_metrics.tsv",
             network_type="undirectional",
             esm_model = config["naive_split"]["esm_model"],
             pos_set=["hippie", "fdr", "pod"],
             neg_set=["fdr", "pod"],
             state=["cand", "nonobs"],
-            test_state=["cand", "nonobs"]
+            test_state=["cand", "nonobs"],
+            seed=config["predef_split"]["seeds"],
         ),
     output:
         all_metrics="work_folder/classification/predef/xgboost/all_metrics.tsv",

@@ -84,6 +84,10 @@ partitions:
 oe_lof_low_quantile: 0.25
 
 
+predef_split:
+  # results_matched/split{seed}/ from the ppi-split ILP pipeline
+  seeds: [1789, 1867, 6584]
+
 naive_split:
   seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   test_fraction: 0.2

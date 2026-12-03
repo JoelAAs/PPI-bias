@@ -4,7 +4,7 @@ library(tidyverse)
 # Facets: positive set. x: negative source / trained on HRNI or NO negatives,
 # dodged by embedding.
 # Boxes: naive split, pooling seeds.
-# Points: predefined split (single seed), coloured by negative source.
+# Points: predefined split (one per ILP split seed), coloured by negative source.
 df_metrics <- read_tsv(
     snakemake@input$metrics,
     col_types = cols(
