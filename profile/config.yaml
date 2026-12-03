@@ -86,7 +86,7 @@ set-resources:
     cpus_per_task: 10
   test_detectability_distribution:
     mem_mb: 40960
-    cpus_per_task: 125
+    cpus_per_task: 112
     runtime: 420
   test_pod_degree_distribution:
     mem_mb: 16384

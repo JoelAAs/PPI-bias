@@ -74,7 +74,7 @@ rule test_detectability_distribution:
         correlations = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_correlations.tsv",
         model_fits = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_model_fits.tsv",
     threads:
-        125
+        112 # R allows 128 connections (~124 PSOCK workers); 1000 sims -> max 9 per worker
     conda:
         "R"
     resources:
