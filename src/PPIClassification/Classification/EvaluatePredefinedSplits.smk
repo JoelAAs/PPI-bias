@@ -1,5 +1,3 @@
-# ILP output layout: results_matched/split{seed}/{pos_set}_{neg_set}/{split}{suffix}.csv
-# cand = negatives drawn from the HRNI candidate set, nonobs = ILP-sampled non-observed negatives
 ILP_STATE_SUFFIX = {"cand": "_ilp_candidates", "nonobs": "_ilp"}
 
 

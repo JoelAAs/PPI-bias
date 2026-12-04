@@ -38,7 +38,7 @@ rule naive_model_metrics:
         "logs/classification/naive_split/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}{no}_seed_{seed}_{esm_model}_test{test_no}_metrics.log",
     threads: 1
     resources:
-        mem_gb=3,
+        mem_gb=6,
     script:
         "scripts/evaluate_classification.py"
 

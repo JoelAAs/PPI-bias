@@ -120,3 +120,31 @@ rule test_fdr_degree_distribution:
         mem_gb=16,
     script:
         "scripts/test_degree_distribution.R"
+
+
+rule plot_detectability_distribution:
+    input:
+        p_values = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_pvalues.tsv",
+        correlations = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_correlations.tsv",
+    output:
+        plot_dristib = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{dataset}_detectability_plot.svg",
+        plot_cor = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{dataset}_correlation_plot.svg",
+    conda:
+        "R"
+    resources:
+        mem_gb=16,
+    script:
+        "scripts/plot_detectability_distribution.R"
+
+
+rule plot_degree_distribution:
+    input:
+        p_values = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/{network_type}_{dataset}_detectability_pvalues.tsv",
+    output:
+        plot_dristib = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{network_type}_{dataset}_{source}_degree_plot.svg",
+    conda:
+        "R"
+    resources:
+        mem_gb=16,
+    script:
+        "scripts/plot_degree_distribution.R"

@@ -3,6 +3,8 @@ rule plot_non_interaction_panel:
         pod = "work_folder/analysis/POD/{network_type}/POD_{dataset}.pq"
     output:
         plot = "work_folder/plots/POD/{network_type}/{dataset}_detections_vs_tests.svg"
+    resources:
+        mem_gb=20,
     script:
         "scripts/testing_rate.R"
 

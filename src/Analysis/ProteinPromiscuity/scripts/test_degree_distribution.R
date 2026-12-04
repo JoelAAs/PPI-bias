@@ -38,20 +38,6 @@ check_powerLaw <- function(data, t = 1, myseed = 1, n_sims = 100) {
 
 ## <-
 
-# check_lognorm <- function(data, t = 1, myseed = 1, n_sims = 100) {
-#     m_ln <- dislnorm$new(data)
-#     est <- estimate_xmin(m_ln)
-#     m_ln$setXmin(est)
-#     print(est)
-#     bs_p <- bootstrap_p(m_ln, threads = t, seed = myseed, no_of_sims = n_sims)
-#     print(summary(bs_p$bootstraps$xmin))
-
-#     return(list(
-#         bs_p = bs_p,
-#         fit = data.table(lines(m_ln, draw = FALSE), model = "LN")
-#     ))
-# }
-
 check_degree_distributions <- function(degree, t, n_sim = 1000) {
     degree <- degree[degree != 0]
 
@@ -77,14 +63,26 @@ check_degree_distributions <- function(degree, t, n_sim = 1000) {
 
 get_degree_distro <- function(
     interaction_df,
-    detection_limits,
+    min_detection_limit,
     column_name,
     directed = TRUE,
     steps = 40
 ) {
     interaction_df <- interaction_df[
-        get(column_name) >= min(detection_limits)
+        get(column_name) >= min_detection_limit
     ]
+    protein_max <- rbind(
+        interaction_df[,
+            .(value = max(get(column_name))),
+            by = .(protein = uniprot_id_bait)
+        ],
+        interaction_df[,
+            .(value = max(get(column_name))),
+            by = .(protein = uniprot_id_prey)
+        ]
+    )[, .(value = max(value)), by = protein]
+    max_detection_limit <- quantile(protein_max$value, 0.8, names = FALSE)
+
     degree <- function(df, value_col, role_col, detection_lim) {
         df <- df[get(value_col) >= detection_lim]
         df_deg <- df[,
@@ -98,8 +96,8 @@ get_degree_distro <- function(
     detection_limit_degree <- list()
     rho_n_df <- data.table()
     for (detection_limit in seq(
-        detection_limits[1],
-        detection_limits[2],
+        min_detection_limit,
+        max_detection_limit,
         length.out = steps
     )) {
         bait_degree_df <- degree(
@@ -204,7 +202,10 @@ check_and_write <- function(
             )
         } else {
             list(
-                all = check_degree_distributions(x$degree, t = snakemake@threads)
+                all = check_degree_distributions(
+                    x$degree,
+                    t = snakemake@threads
+                )
             )
         }
     })
@@ -250,7 +251,7 @@ main <- function() {
     } else {
         check_and_write(
             snakemake@input$fdr_data,
-            "posterior",
+            "log_odds",
             snakemake@params$limits,
             directed
         )
