@@ -151,7 +151,7 @@ get_degree_distro <- function(
 check_and_write <- function(
     infile,
     lim_column,
-    detection_limits,
+    min_detection_limit,
     directed
 ) {
     df_pairs <- setDT(arrow::read_parquet(
@@ -165,7 +165,7 @@ check_and_write <- function(
 
     interaction_degree_distributions <- get_degree_distro(
         df_pairs,
-        detection_limits,
+        min_detection_limit,
         lim_column,
         directed,
         steps = 40
@@ -245,14 +245,14 @@ main <- function() {
         check_and_write(
             snakemake@input$pod_data,
             "lower_bound_pod",
-            snakemake@params$limits,
+            snakemake@params$min_limit,
             directed
         )
     } else {
         check_and_write(
             snakemake@input$fdr_data,
             "log_odds",
-            snakemake@params$limits,
+            snakemake@params$min_limit,
             directed
         )
     }

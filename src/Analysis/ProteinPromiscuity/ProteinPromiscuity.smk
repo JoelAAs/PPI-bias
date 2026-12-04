@@ -85,7 +85,7 @@ rule test_detectability_distribution:
 
 rule test_pod_degree_distribution:
     params:
-        limits = [0.02, 0.29],
+        min_limit = 0.02,
     input:
         pod_data = "work_folder/analysis/POD/{network_type}/POD_{dataset}.pq",
     output:
@@ -104,7 +104,7 @@ rule test_pod_degree_distribution:
 
 rule test_fdr_degree_distribution:
     params:
-        limits = [0.1, 0.99],
+        min_limit = -2.2
     input:
         fdr_data = "work_folder/analysis/FDR_aware/pair_posterior/{network_type}_{dataset}.pq",
     output:
