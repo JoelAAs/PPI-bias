@@ -57,7 +57,7 @@ rule plot_coessentiality:
             exp_set=["fdr", "pod"]
         )
     output:
-        "work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.png"
+        "work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.svg"
     log:
         "logs/analysis/coessentiality/plots/{network_type}_coessentiality_OR.log"
     script:

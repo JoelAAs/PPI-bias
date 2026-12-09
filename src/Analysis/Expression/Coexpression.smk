@@ -84,7 +84,7 @@ rule plot_expression_bin_stats:
         )
     output:
         box_plot="work_folder/analysis/coexpression/plots/{network_type}_expression_boxplot.png",
-        or_barplot="work_folder/analysis/coexpression/plots/{network_type}_expression_or_barplot.png"
+        or_barplot="work_folder/analysis/coexpression/plots/{network_type}_expression_or_barplot.svg"
     log:
         "logs/analysis/coexpression/plots/{network_type}_expression_bin_stats.log"
     script:

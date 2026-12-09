@@ -73,16 +73,11 @@ def main():
     y_ss_emb, ss_emb_roc, roc_auc_adj = adjusted_roc(y_test, y_pred, pairs_test, y_train, pairs_train, unit_emb)
     y_ss_emb_label = (y_ss_emb >= 0.5).astype(np.int8)
     
-    if predef:
-        # no train/test nearest-neighbour input for the predefined split;
-        # NaN keeps the columns aligned with naive rows for the awk concat in compare_predef_naive
-        nn_acc_I = nn_acc_NI = np.nan
-    else:
-        get_test_embedding_distance = pd.read_csv(snakemake.input.max_sim, sep="\t")
-        min_train_label = get_test_embedding_distance["train_pair_identity"]
-        emb_y_test = get_test_embedding_distance["interaction"].to_numpy(dtype=np.int8)
-        nn_acc_I = (min_train_label[emb_y_test == 1] == 1).mean()
-        nn_acc_NI = (min_train_label[emb_y_test == 0] == 0).mean()
+    get_test_embedding_distance = pd.read_csv(snakemake.input.max_sim, sep="\t")
+    min_train_label = get_test_embedding_distance["train_pair_identity"]
+    emb_y_test = get_test_embedding_distance["interaction"].to_numpy(dtype=np.int8)
+    nn_acc_I = (min_train_label[emb_y_test == 1] == 1).mean()
+    nn_acc_NI = (min_train_label[emb_y_test == 0] == 0).mean()
 
     metrics = pd.DataFrame([{
         "network_type": wc.network_type,

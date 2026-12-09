@@ -1,6 +1,7 @@
 name: R
 channels:
   - conda-forge
+  - bioconda
   - defaults
 dependencies:
   - r-base=4.5.1
@@ -10,4 +11,16 @@ dependencies:
   - r-arrow
   - r-data.table
   - r-ggplot2
+  - r-svglite
+  - r-scales
+  - r-tidyverse
+  - r-dplyr
+  - r-tidyr
+  - r-stringr
+  - r-magrittr
+  - r-reshape2
+  - r-ggrepel
+  - r-ggextra
+  - r-ggsignif
+  - bioconductor-qvalue
 

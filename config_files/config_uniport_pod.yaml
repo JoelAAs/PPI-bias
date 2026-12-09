@@ -119,6 +119,6 @@ coexpr_extreme_quantile: 0.975   # Q for the high/low categorisation
 hub_limits:
  - 10
  - 50
-hub_min_neg_tested: 3            # negatives require n_tested >= this
-non_interaction_hub_quantile_cutoff: 0.75         # deg_neg/deg_pos quantile cutoff for "high"/"low" (same rule both sides)
-hub_match_tolerance: 0.10        # +/- 10% on log10 tested degree
+hub_min_neg_tested: 3            
+non_interaction_hub_quantile_cutoff: 0.75         
+hub_match_tolerance: 0.10        

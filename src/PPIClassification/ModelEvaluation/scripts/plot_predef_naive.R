@@ -1,133 +1,180 @@
 library(tidyverse)
 
-# Similarity-adjusted ROC AUC on the HRNI test set, naive vs predefined split.
-# Facets: positive set. x: negative source / trained on HRNI or NO negatives,
-# dodged by embedding.
-# Boxes: naive split, pooling seeds.
-# Points: predefined split (one per ILP split seed), coloured by negative source.
-df_metrics <- read_tsv(
-    snakemake@input$metrics,
-    col_types = cols(
-        network_type = "c",
-        positive = "c",
-        negative = "c",
-        seed = "c",
-        split = "c",
-        esm_model = "c",
-        classifier = "c",
-        roc_auc = "d",
-        roc_auc_adj = "d",
-        test_set = "c",
-        .default = "-"
+gg_theme_obj <- theme_bw(base_family = "Helvetica") +
+    theme(
+        plot.title = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 13),
+        axis.text = element_text(size = 8),
+        legend.text = element_text(size = 10),
+        legend.title = element_text(size = 12),
+        strip.text = element_text(size = 12),
+        legend.position = "bottom"
     )
-) %>%
-    filter(test_set == "exp") %>%
-    # negative is "<source>-<exp|no>", e.g. "pod-exp" (HRNI) or "fdr-no" (NO)
+
+
+df_metrics <- read_tsv(
+    "/mnt/ghost/ieo7513/work_folder/classification/performance/predef_and_naive.tsv"
+)
+
+df_metrics <- df_metrics |>
+    separate_wider_delim(negative, "-", names = c("negative", "train_state"))
+
+
+keep_similar <- !(df_metrics$positive %in%
+    c("fdr", "pod") &
+    df_metrics$positive != df_metrics$negative)
+
+df_metrics |>
+    filter(keep_similar) |>
+    filter(test_set == "exp") |>
+    # plotmath labels, drawn with label_parsed in facet_wrap
     mutate(
-        train_neg = factor(
-            str_extract(negative, "[^-]+$"),
-            levels = c("exp", "no"),
-            labels = c("HRNI", "NO")
-        ),
-        neg_source = factor(
-            str_remove(negative, "-[^-]+$"),
-            levels = c("fdr", "pod"),
-            labels = c("FDR", "POD")
-        ),
-        source_train = interaction(neg_source, train_neg, sep = " / ", lex.order = TRUE),
         positive = factor(
             positive,
-            levels = c("hippie", "fdr", "pod"),
-            labels = c("HIPPIE", "FDR", "POD")
+            levels = c("hippie", "pod", "fdr"),
+            labels = c("HIPPIE", "Q[2.5] > 0.15", "Posterior > 0.5")
         )
+    ) -> df_metrics
+
+box_df <- df_metrics |> filter(split != "predef")
+
+
+point_df <- df_metrics |>
+    filter(split == "predef") |>
+    mutate(
+        x_dodge = match(esm_model, sort(unique(box_df$esm_model))) +
+            if_else(train_state == "exp", -0.75 / 4, 0.75 / 4)
     )
-stopifnot(
-    !is.na(df_metrics$positive),
-    !is.na(df_metrics$neg_source),
-    !is.na(df_metrics$train_neg),
-    df_metrics$split %in% c("naive", "predef")
+
+shape_scale <- scale_shape_manual(
+    values = c(fdr = 21, pod = 24),
+    breaks = c("fdr", "pod"),
+    labels = expression(Posterior < 8.5 %*% 10^-3, N[tested] >= 3)
 )
 
-plot_title <- paste(
-    unique(df_metrics$network_type),
-    unique(df_metrics$classifier)
-)
-df_naive <- filter(df_metrics, split == "naive")
-df_predef <- filter(df_metrics, split == "predef")
-dodge_w <- 0.7
-
-p_auc <- ggplot(df_naive, aes(x = source_train, y = roc_auc_adj)) +
-    geom_hline(yintercept = 0.5, colour = "grey60") +
-    geom_boxplot(
-        aes(fill = esm_model),
-        position = position_dodge(width = dodge_w),
-        outlier.shape = NA,
-        width = 0.6,
-        alpha = 0.5
-    ) +
-    geom_point(
-        data = df_predef,
-        aes(colour = neg_source, shape = esm_model, group = esm_model),
-        position = position_dodge(width = dodge_w),
-        size = 2
-    ) +
-    scale_fill_manual(values = c(ESM2 = "#66a61e", ProstT5 = "#e6ab02")) +
-    scale_colour_manual(values = c(FDR = "#1b9e77", POD = "#e7298a")) +
-    scale_shape_manual(values = c(ESM2 = 16, ProstT5 = 17)) +
-    labs(
-        title = plot_title,
-        subtitle = "Boxes: naive split. Points: predefined split.",
-        x = "Negative source / Trained on",
-        y = "Adjusted ROC AUC (HRNI test)",
-        colour = "Negative source",
-        fill = "Embedding",
-        shape = "Embedding"
-    ) +
-    facet_grid(~positive) +
-    theme_bw() +
-    theme(legend.position = "top")
-
-ggsave(snakemake@output$plot, p_auc, width = 10, height = 4.5)
-
-# Paired delta: <source>-exp (HRNI) minus <source>-no (NO) trained model,
-# same positive set, negative source, embedding and seed, both on the HRNI test set
-df_delta <- df_metrics %>%
-    select(positive, neg_source, esm_model, seed, split, train_neg, roc_auc) %>%
-    pivot_wider(names_from = train_neg, values_from = roc_auc) %>%
-    mutate(delta = HRNI - NO)
-stopifnot(!is.na(df_delta$delta))
-
-p_delta <- ggplot(
-    filter(df_delta, split == "naive"),
-    aes(x = esm_model, y = delta)
+pref_g <- ggplot(
+    box_df,
+    aes(
+        fill = train_state,
+        y = roc_auc,
+        x = esm_model
+    )
 ) +
-    geom_hline(yintercept = 0, colour = "grey60") +
-    geom_boxplot(
-        aes(fill = esm_model),
-        outlier.shape = NA,
-        width = 0.6,
-        alpha = 0.5
+    geom_boxplot() +
+    geom_line(
+        data = point_df,
+        aes(x = x_dodge, group = interaction(seed, negative, esm_model)),
+        colour = "grey40"
     ) +
     geom_point(
-        data = filter(df_delta, split == "predef"),
-        aes(colour = neg_source, shape = esm_model),
+        data = point_df,
+        aes(x = x_dodge, shape = negative),
         size = 2
+    ) +
+    geom_hline(yintercept = 0.5, linetype = "dashed") +
+    labs(
+        x = "Embedding model",
+        y = "AUROC",
+        shape = "Negative data type",
+        fill = "Negative Data"
     ) +
     scale_fill_manual(
-        values = c(ESM2 = "#66a61e", ProstT5 = "#e6ab02"),
-        guide = "none"
+        values = c("exp" = "#ff7f0e", "no" = "#1f77b4"),
+        breaks = c("exp", "no"),
+        labels = c("Experimental", "Non-observed")
     ) +
-    scale_colour_manual(values = c(FDR = "#1b9e77", POD = "#e7298a")) +
-    scale_shape_manual(values = c(ESM2 = 16, ProstT5 = 17), guide = "none") +
-    labs(
-        title = plot_title,
-        subtitle = "Δ = trained on -exp − trained on -no. Boxes: naive split, points: predefined split.",
-        x = "Embedding",
-        y = "Δ ROC AUC (Experimental − Non-observed, HRNI test)",
-        colour = "Negative source"
-    ) +
-    facet_grid(~positive) +
-    theme_bw() +
-    theme(legend.position = "top")
+    shape_scale +
+    facet_wrap(vars(positive), labeller = label_parsed) +
+    gg_theme_obj
 
-ggsave(snakemake@output$delta, p_delta, width = 7, height = 4.5)
+
+delta_df <- df_metrics |>
+    select(split, positive, negative, esm_model, seed, train_state, roc_auc) |>
+    pivot_wider(names_from = train_state, values_from = roc_auc) |>
+    mutate(delta_auc = exp - no)
+
+delta_p <- ggplot(
+    delta_df |> filter(split != "predef"),
+    aes(x = esm_model, y = delta_auc)
+) +
+    geom_boxplot(fill = "#E0C42F") +
+    geom_point(
+        data = delta_df |> filter(split == "predef"),
+        aes(shape = negative),
+        fill = "#138A83",
+        size = 2
+    ) +
+    geom_hline(yintercept = 0, linetype = "dashed") +
+    labs(
+        x = "Embedding model",
+        y = expression(Delta * AUROC ~ "(Experimental - Non-observed)"),
+        shape = "Negative data type"
+    ) +
+    shape_scale +
+    facet_wrap(vars(positive), labeller = label_parsed) +
+    gg_theme_obj
+
+
+delta_emb_p <- ggplot(df_metrics, aes(colour = train_state)) +
+    geom_hline(yintercept = 0, linetype = "dashed") +
+    geom_vline(xintercept = 0, linetype = "dashed") +
+    geom_point(
+        aes(
+            x = acc_I - ss_emb_acc_I,
+            y = acc_NI - ss_emb_acc_NI,
+            shape = "Within-pair similarity logistic"
+        )
+    ) +
+    geom_point(
+        aes(
+            x = acc_I - NN_emb_acc_I,
+            y = acc_NI - NN_emb_acc_NI,
+            shape = "1NN classification"
+        )
+    ) +
+    scale_colour_manual(
+        values = c("exp" = "#ff7f0e", "no" = "#1f77b4"),
+        breaks = c("exp", "no"),
+        labels = c("Experimental", "Non-observed")
+    ) +
+    labs(
+        x = expression(Delta * "accuracy: interaction (model - simple)"),
+        y = expression(Delta * "accuracy: non-interaction (model - simple)"),
+        shape = "Simple model",
+        colour = "Negative Data"
+    ) +
+    facet_grid(
+        cols = vars(positive),
+        rows = vars(esm_model),
+        labeller = labeller(positive = label_parsed)
+    ) +
+    gg_theme_obj
+
+
+ggsave(
+    snakemake@output$pref_plot,
+    device = svglite::svglite,
+    fix_text_size = FALSE,
+    pref_g,
+    dpi = 300,
+    height = 4,
+    width = 12
+)
+ggsave(
+    snakemake@output$delta_no,
+    device = svglite::svglite,
+    fix_text_size = FALSE,
+    delta_p,
+    dpi = 300,
+    height = 4,
+    width = 12
+)
+ggsave(
+    snakemake@output$emb_delta,
+    device = svglite::svglite,
+    fix_text_size = FALSE,
+    delta_emb_p,
+    dpi = 300,
+    height = 8,
+    width = 12
+)

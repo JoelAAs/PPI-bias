@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
+from evaluate_classification import read_pairs
 
 
 def min_train_to_test_embedding_distance(
@@ -56,8 +57,8 @@ def main():
     sim_idx = data["prot_index"]
     pair_wise_sims = data["pair_wise_sim"]
 
-    df_train = pd.read_csv(snakemake.input.train, sep="\t", dtype={"bait": str, "prey": str})
-    df_test = pd.read_csv(snakemake.input.test, sep="\t", dtype={"bait": str, "prey": str})
+    df_train = read_pairs(snakemake.input.train, snakemake.params.predef)
+    df_test = read_pairs(snakemake.input.test, snakemake.params.predef)
 
     df_test = min_train_to_test_embedding_distance(
         df_test[["bait", "prey", "interaction"]],

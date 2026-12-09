@@ -30,7 +30,7 @@ def get_consituent_studies(wc):
 
 
 
-rule leave_one_out_FDR_TPR_directional:
+rule sensitivity_to_reference_directional:
     """
     Leave each study out of POD in turn and score the pairs it reported against the rest
     """
@@ -55,7 +55,7 @@ rule leave_one_out_FDR_TPR_directional:
     script:
         "scripts/per_pair_study_fdr.py"
 
-rule leave_one_out_FDR_TPR_undirectional:
+rule sensitivity_to_reference_undirectional:
     params:
         id_pattern = config["id_pattern"],
     input:
@@ -73,8 +73,8 @@ rule plot_observable_prey_vs_bait_count:
     input:
         bp_df = "work_folder/formated/bait_prey_publications.csv"
     output:
-        plot = "work_folder/analysis/FDR_aware/plots/bait_vs_prey.pdf",
-        searchspace_plot = "work_folder/analysis/FDR_aware/plots/bait_vs_prey_searchspace.pdf",
+        plot = "work_folder/analysis/FDR_aware/plots/bait_vs_prey.svg",
+        searchspace_plot = "work_folder/analysis/FDR_aware/plots/bait_vs_prey_searchspace.svg",
         fit_stats = "work_folder/analysis/FDR_aware/plots/bait_vs_prey_fit.tsv"
     script:
         "scripts/baits_vs_prey_saturation.R"
@@ -99,3 +99,29 @@ rule plot_fdr_vs_pod:
         theta_s = "work_folder/analysis/FDR_aware/plots/directional_ms_theta_s_distribution.pdf",
     script:
         "scripts/plot_fdr_vs_pod.R"
+
+
+def get_ref_studies(wc):
+    study_folder = checkpoints.infer_experimental_search_space.get(cell_line="_method").output[0]
+    study_folder = "work_folder" + study_folder.split("work_folder")[1]
+
+    global_fit = "work_folder/analysis/FDR_aware/global_fit/directional_ms.tsv"
+    prefix = workflow.storage_settings.default_storage_prefix
+    global_fit = f"{prefix.rstrip('/')}/{global_fit}" if prefix else global_fit
+    studies = pd.read_csv(global_fit, sep="\t").reference_studies[0].split(";")
+    return expand(f"{study_folder}/{{study}}.csv", study=studies)
+
+
+
+
+rule plot_detection_rate_of_reference:
+    params:
+        id_pattern = config["id_pattern"],
+    input:
+        global_fit = "work_folder/analysis/FDR_aware/global_fit/directional_ms.tsv",
+        predictive_check = "work_folder/analysis/FDR_aware/diagnostics/predictive_check_directional_ms.tsv",
+        reference_studies = lambda wc: get_ref_studies(wc)
+    output:
+        plot = "work_folder/analysis/FDR_aware/plots/detection_vs_tests_reference.svg"
+    script:
+        "scripts/plot_detection_rate_of_reference.R"

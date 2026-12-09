@@ -47,7 +47,11 @@ g_cor <- ggplot(df_coor, aes(y = rho, x = ss_limit, color = n)) +
         y = "Spearman correlation",
         color = "N shared proteins"
     ) +
-    theme(legend.position = "right")
+    scale_color_continuous(
+        labels = scales::label_number(scale = 1e-3, suffix = "k")
+    ) +
+    guides(color = guide_colourbar(reverse = TRUE)) +
+    theme(legend.position = "bottom")
 
 ggsave(
     snakemake@output$plot_cor,

@@ -1,6 +1,16 @@
 library(ggplot2)
 library(dplyr)
 
+gg_theme_obj <- theme_bw(base_family = "Helvetica") +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    axis.title = element_text(size = 13),
+    axis.text = element_text(size = 8),
+    legend.text = element_text(size = 10),
+    legend.title = element_text(size = 12),
+    strip.text = element_text(size = 12)
+  )
+
 network_type <- snakemake@wildcards$network_type
 
 dataset_label <- function(dataset) {
@@ -37,7 +47,12 @@ annotation_order <- df %>%
   pull(annotation)
 
 df <- df %>%
-  mutate(annotation = factor(strip_go_id(annotation), levels = strip_go_id(annotation_order)))
+  mutate(
+    annotation = factor(
+      strip_go_id(annotation),
+      levels = strip_go_id(annotation_order)
+    )
+  )
 
 max_log10_ci_hi <- max(df$log10_ci_hi, na.rm = TRUE)
 
@@ -52,17 +67,25 @@ g <- ggplot(
   scale_color_manual(
     values = c("GO" = "blue", "localisation" = "darkorange")
   ) +
-  facet_wrap(~ dataset_label, nrow = 1) +
+  facet_wrap(~dataset_label, nrow = 1) +
   labs(
-    title = "Shared annotation: HRI vs HRNI",
+    title = "Shared annotation",
     x = expression(log[10]("Odds ratio")),
     y = "",
     color = "Annotation type"
   ) +
-  theme_bw() +
+  gg_theme_obj +
   theme(
     axis.text.y = element_text(size = 6),
     legend.position = "bottom"
   )
 
-ggsave(snakemake@output[[1]], g, dpi = 300, height = 4, width = 7)
+ggsave(
+  snakemake@output[[1]],
+  g,
+  device = svglite::svglite,
+  fix_text_size = FALSE,
+  dpi = 300,
+  height = 4,
+  width = 7
+)

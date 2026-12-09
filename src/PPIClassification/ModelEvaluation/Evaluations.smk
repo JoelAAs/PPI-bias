@@ -80,6 +80,7 @@ rule predef_model_metrics:
         saved_model="work_folder/classification/predef/{classifier}/model/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}.joblib",
         train="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{state}/train.csv",
         test="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
+        max_sim="work_folder/classification/embedding_sim_auc/predef_train_test/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_min_sim.tsv",
         protein_embeddings = "work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz",
     output:
         metrics="work_folder/classification/predef/{classifier}/metrics/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_metrics.tsv",
@@ -141,8 +142,9 @@ rule plot_predef_naive:
     input:
         metrics="work_folder/classification/performance/predef_and_naive.tsv"
     output:
-        plot="work_folder/classification/performance/predef_and_naive.png",
-        delta="work_folder/classification/performance/predef_and_naive_delta_hrni_no.png"
+        pref_plot="work_folder/classification/performance/plot/predef_and_naive.svg",
+        delta_no="work_folder/classification/performance/plot/predef_and_naive_delta_hrni_no.svg",
+        emb_delta="work_folder/classification/performance/plot/emb_simple_model_delta.svg",
     log:
         "logs/classification/performance/predef_and_naive.log"
     resources:
@@ -161,7 +163,35 @@ rule protein_embedding_cosine_similarity:
         "scripts/protein_embedding_cosine_similarity.py"
 
 
+rule predef_protein_embedding_cosine_similarity:
+    input:
+        protein_embeddings="work_folder/embeddings/predef_{esm_model}_mean_max.csv.gz",
+    output:
+        emb_sim="work_folder/classification/embedding_sim_auc/predef/pairwise_cosine_similarity_{esm_model}.npz",
+    log:
+        "logs/classification/embedding_sim_auc/predef/protein_embedding_cosine_similarity_{esm_model}.log",
+    script:
+        "scripts/protein_embedding_cosine_similarity.py"
+
+
+rule predef_min_embedding_similarity_between_train_test:
+    params:
+        predef=True
+    input:
+        train="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{state}/train.csv",
+        test="results_matched/balanced/split{seed}/{pos_set}_{neg_set}-{test_state}/test_balanced.csv",
+        emb_sim="work_folder/classification/embedding_sim_auc/predef/pairwise_cosine_similarity_{esm_model}.npz",
+    output:
+        max_sim="work_folder/classification/embedding_sim_auc/predef_train_test/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_min_sim.tsv",
+    log:
+        "logs/classification/embedding_sim_auc/predef_train_test/{network_type}_{pos_set}_{neg_set}_{state}_seed_{seed}_{esm_model}_test_{test_state}_min_sim.log",
+    script:
+        "scripts/set_wise_min_embedding_distance.py"
+
+
 rule min_embedding_similarity_between_train_test:
+    params:
+        predef=False
     input:
         train="work_folder/naive_split/seed_{seed}_train/{network_type}/balanced/{pos_set}_{neg_set}{no}.tsv",
         test="work_folder/naive_split/seed_{seed}_test/{network_type}/balanced/{pos_set}_{neg_set}{test_no}.tsv",

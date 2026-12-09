@@ -78,7 +78,30 @@ rule group_uniform:
     output:
         annotated="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_partner_effect.tsv",
         tests="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_tests.tsv",
-        plot_or="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_log_or.svg",
-        plot_ratio="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_ratio.svg"
     script:
         "scripts/significant_grouping.py"
+
+
+rule plot_grouped_features:
+    input:
+        tests="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_tests.tsv",
+    output:
+        plot="work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_feature_tests.svg"
+    conda:
+        "R"
+    script:
+        "scripts/grouped_feature_plot.R"
+
+
+rule plot_pvalue_hist_and_bar:
+    input:
+        ranked=expand("work_folder/analysis/ProteinPromiscuity/autoactivators/{{dataset}}_{role}_partner_effect.tsv",
+            role = ["bait", "prey"]
+            ),
+    output:
+        plot_p_dist="work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_pdist.svg",
+        plot_selected="work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_selecet_qval.svg"
+    conda:
+        "R"
+    script:
+        "scripts/pval_plot.R"

@@ -1,6 +1,16 @@
 library(ggplot2)
 library(dplyr)
 
+gg_theme_obj <- theme_bw(base_family = "Helvetica") +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    axis.title = element_text(size = 13),
+    axis.text = element_text(size = 8),
+    legend.text = element_text(size = 10),
+    legend.title = element_text(size = 12),
+    strip.text = element_text(size = 12)
+  )
+
 network_type <- snakemake@wildcards$network_type
 
 dataset_label <- function(dataset) {
@@ -11,11 +21,14 @@ dataset_label <- function(dataset) {
   )
 }
 dataset_levels <- c("FDR", "POD")
-
-dataset_colors <- c("FDR" = "#1b9e77", "POD" = "#e7298a")
+dataset_colors <- c("FDR" = "#ff7f0e", "POD" = "#1f77b4")
 
 read_one <- function(path) {
-  dataset <- sub(paste0("_", network_type, "_coessentiality_OR\\.tsv$"), "", basename(path))
+  dataset <- sub(
+    paste0("_", network_type, "_coessentiality_OR\\.tsv$"),
+    "",
+    basename(path)
+  )
   read.table(path, sep = "\t", header = TRUE) %>%
     mutate(dataset = dataset)
 }
@@ -34,10 +47,20 @@ g <- ggplot(df, aes(x = dataset_label, y = log10_or, fill = dataset_label)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey40") +
   scale_fill_manual(values = dataset_colors) +
   labs(
-    title = "Co-essentiality: HRI vs HRNI",
-    x = "Dataset", y = expression(log[10]("Odds ratio")), fill = "Dataset"
+    title = "Co-essentiality",
+    x = "Dataset",
+    y = expression(log[10]("Odds ratio")),
+    fill = "Dataset"
   ) +
-  theme_bw() +
+  gg_theme_obj +
   theme(legend.position = "none")
 
-ggsave(snakemake@output[[1]], g, dpi = 300, height = 4, width = 3.4)
+ggsave(
+  snakemake@output[[1]],
+  g,
+  device = svglite::svglite,
+  fix_text_size = FALSE,
+  dpi = 300,
+  height = 4,
+  width = 4
+)

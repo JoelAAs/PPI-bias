@@ -37,7 +37,7 @@ rule plot_shared_annotations:
         expand("work_folder/analysis/shared_annotation_proportions/{exp_set}_{{network_type}}.tsv",
             exp_set=["fdr", "pod"])
     output:
-        "work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.png"
+        "work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.svg"
     log:
         "logs/analysis/shared_annotation_proportions/plots/{network_type}_OR.log"
     script:
@@ -71,8 +71,6 @@ rule plot_anotation_jaccard:
 
 
 rule table_shared_annotations:
-    # One row per annotation, with the odds ratio and q-value of the combined (flat), MS and
-    # Y2H datasets side by side.
     params:
         dataset_labels = {"flat": "combined", "ms": "ms", "y2h": "y2h"}
     input:
@@ -96,8 +94,6 @@ rule table_shared_annotations:
             [columns[label] for label in params.dataset_labels.values()], axis=1
         ).reset_index()
         table = table.sort_values(["annotation_type", "annotation"])
-        # Odds ratios to 3 decimals; q-values in scientific notation, since they bottom out
-        # at the permutation floor (~2e-4) and would otherwise all round to 0.000.
         or_columns = [f"OR_{label}" for label in params.dataset_labels.values()]
         q_columns = [f"q_{label}" for label in params.dataset_labels.values()]
         table[or_columns] = table[or_columns].round(3)

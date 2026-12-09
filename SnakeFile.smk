@@ -89,39 +89,55 @@ wildcard_constraints:
 rule all:
     input:
         # Define sets for ILP input:
-        # expand("work_folder/naive_split/matched_for_ppi-split/pos/{pos_set}_{neg_set}.csv",
-        #     pos_set=["hippie", "fdr", "pod"],
-        #     neg_set=["fdr", "pod"]),
+        expand("work_folder/naive_split/matched_for_ppi-split/pos/{pos_set}_{neg_set}.csv",
+            pos_set=["hippie", "fdr", "pod"],
+            neg_set=["fdr", "pod"]),
 
-        # # ML redef predef vs naive
-        # "work_folder/classification/performance/predef_and_naive.png",
-        
-        # # ML embedding vs xgboost
-        # expand(
-        #     "work_folder/classification/naive_split/plots/{network_type}_{classifier}_embedding_auc.svg",
-        #      network_type="undirectional", classifier="xgboost"
-        # ),
-        # # Coessence
-        # expand("work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.png", network_type=network_types),
+        # ML redef predef vs naive
+        "work_folder/classification/performance/plot/predef_and_naive.svg",
 
-        # # Coexp
-        # expand("work_folder/analysis/coexpression/plots/{network_type}_expression_or_barplot.png", network_type=network_types),
+        # ML embedding vs xgboost
+        expand(
+            "work_folder/classification/naive_split/plots/{network_type}_{classifier}_embedding_auc.svg",
+             network_type="undirectional", classifier="xgboost"
+        ),
+        # Coessence
+        expand("work_folder/analysis/coessentiality/plots/{network_type}_coessentiality_OR.svg", network_type=network_types),
 
-        # # Shared annotation
-        # expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.png", network_type=network_types),
+        # Coexp
+        expand("work_folder/analysis/coexpression/plots/{network_type}_expression_or_barplot.svg", network_type=network_types),
 
-        # # Protein promiscuity
-        # expand("work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_log_or.svg",
-        #     dataset=["ms", "y2h"]),
-    
-        # # Degree comparison
-        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_pvalues.tsv",
+        # Shared annotation
+        expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.svg", network_type=network_types),
+
+        # Protein promiscuity
+        expand("work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_feature_tests.svg",
             dataset=["ms", "y2h"]),
-
-        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/{network_type}_{dataset}_detectability_pvalues.tsv",
-            source=["pod", "fdr"],
+        expand("work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_pdist.svg",
+            dataset=["ms", "y2h"]),
+    
+        # Degree comparison
+        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{dataset}_detectability_plot.svg",
+            dataset=["ms", "y2h"]),
+        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{network_type}_{dataset}_{source}_degree_plot.svg",
             network_type="undirectional",
-            dataset="ms"),
+            dataset="ms",
+            source=["pod", "fdr"]),
+        # expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_pvalues.tsv",
+        #     dataset=["ms", "y2h"]),
+
+        # expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/{network_type}_{dataset}_detectability_pvalues.tsv",
+        #     source=["pod", "fdr"],
+        #     network_type="undirectional",
+        #     dataset="ms"),
 
         # Supplementary_plots
-        # "work_folder/plots/POD/undirectional/flat_detections_vs_tests.svg"
+        ## Detectiions vs tests
+        "work_folder/plots/POD/undirectional/flat_detections_vs_tests.svg",
+
+        ## Top 5 detections vs tests
+        "work_folder/analysis/FDR_aware/plots/detection_vs_tests_reference.svg",
+        
+        ## Bait/Prey saturation
+        "work_folder/analysis/FDR_aware/plots/bait_vs_prey.svg",
+        "work_folder/analysis/FDR_aware/plots/bait_vs_prey_searchspace.svg",

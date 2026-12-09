@@ -23,6 +23,10 @@ g_test <- ggplot(df_pval, aes(y = p, x = detection, color = n)) +
         y = "P-value",
         color = "Proteins"
     ) +
+    scale_color_continuous(
+        labels = scales::label_number(scale = 1e-3, suffix = "k")
+    ) +
+    guides(color = guide_colourbar(barwidth = unit(4, "cm"), reverse = TRUE)) +
     theme(legend.position = "bottom")
 
 ggsave(
