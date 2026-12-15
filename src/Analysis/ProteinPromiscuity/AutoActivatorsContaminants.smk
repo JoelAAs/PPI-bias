@@ -67,6 +67,33 @@ rule get_localisation_file:
         loc_df.to_csv(output.with_uniprot, sep="\t", index=False)
 
 
+rule get_mobi_data:
+    output:
+        mobi_data="work_folder/data/disorder/mobi_df.tsv",
+        mobi_data_json="work_folder/data/disorder/mobidblite_sprot.jsonl.gz",
+    params:
+        url="https://data.mobidb.org/releases/2026_07/mobidblite_sprot.jsonl.gz",
+    log:
+        "logs/data/disorder/mobidblite_sprot.log"
+    run:
+        import gzip
+        import json
+
+        shell("wget {params.url} -O {output.mobi_data_json} > {log} 2>&1")
+
+        rows = []
+        with gzip.open(output.mobi_data_json, "rt") as f:
+            for line in f:
+                entry = json.loads(line)
+                if entry["ncbi_taxon_id"] != 9606:
+                    continue
+                # MobiDB omits the key when MobiDB-lite predicts no disordered region
+                mobidb_lite = entry.get("prediction-disorder-mobidb_lite", {"content_fraction": 0.0})
+                rows.append([entry["acc"], mobidb_lite["content_fraction"]])
+
+        pd.DataFrame(rows, columns=["uniprot_id", "disorder_fraction"]) \
+            .to_csv(output.mobi_data, sep="\t", index=False)
+
 rule group_uniform:
     input:
         ranked=expand("work_folder/analysis/ProteinPromiscuity/autoactivators/{{dataset}}_{role}_partner_effect.tsv",
@@ -74,7 +101,8 @@ rule group_uniform:
             ),
         pax_db_data="work_folder/data/paxdb_human.tsv",
         localisation="work_folder/data/localisation/uniprot_localisation.csv",
-        crapome_proteins="work_folder/analysis/ProteinPromiscuity/autoactivators/crapome_proteins.tsv"
+        crapome_proteins="work_folder/analysis/ProteinPromiscuity/autoactivators/crapome_proteins.tsv",
+        mobi_data="work_folder/data/disorder/mobi_df.tsv",
     output:
         annotated="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_partner_effect.tsv",
         tests="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_tests.tsv",
@@ -82,11 +110,36 @@ rule group_uniform:
         "scripts/significant_grouping.py"
 
 
+
+rule group_degree:
+    input:
+        full_detection = "work_folder/naive_split/directional/full/pos/{source}.tsv",
+        pax_db_data="work_folder/data/paxdb_human.tsv",
+        localisation="work_folder/data/localisation/uniprot_localisation.csv",
+        crapome_proteins="work_folder/analysis/ProteinPromiscuity/autoactivators/crapome_proteins.tsv",
+        mobi_data="work_folder/data/disorder/mobi_df.tsv",
+    output:
+        tests="work_folder/analysis/ProteinPromiscuity/autoactivators/groups_degree/{source}_feature_tests.tsv",
+    script:
+        "scripts/signigifact_grouping_degree.py"
+
+
 rule plot_grouped_features:
     input:
         tests="work_folder/analysis/ProteinPromiscuity/autoactivators/groups/{dataset}_feature_tests.tsv",
     output:
         plot="work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_feature_tests.svg"
+    conda:
+        "R"
+    script:
+        "scripts/grouped_feature_plot.R"
+
+
+rule plot_grouped_degree_features:
+    input:
+        tests="work_folder/analysis/ProteinPromiscuity/autoactivators/groups_degree/{source}_feature_tests.tsv",
+    output:
+        plot="work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{source}_feature_degree_tests.svg"
     conda:
         "R"
     script:

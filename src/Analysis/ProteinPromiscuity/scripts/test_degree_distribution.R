@@ -66,7 +66,8 @@ get_degree_distro <- function(
     min_detection_limit,
     column_name,
     directed = TRUE,
-    steps = 40
+    steps = 40,
+    log_scale = FALSE
 ) {
     interaction_df <- interaction_df[
         get(column_name) >= min_detection_limit
@@ -93,13 +94,25 @@ get_degree_distro <- function(
         return(df_deg)
     }
 
+    if (log_scale) {
+        limits <- exp(seq(
+            log(min_detection_limit),
+            log(max_detection_limit),
+            length.out = steps
+        ))
+        limits[steps] <- max_detection_limit
+        limits[1] <- min_detection_limit # potential rounding errors
+    } else {
+        limits <- seq(
+            min_detection_limit,
+            max_detection_limit,
+            length.out = steps
+        )
+    }
+
     detection_limit_degree <- list()
     rho_n_df <- data.table()
-    for (detection_limit in seq(
-        min_detection_limit,
-        max_detection_limit,
-        length.out = steps
-    )) {
+    for (detection_limit in limits) {
         bait_degree_df <- degree(
             interaction_df,
             column_name,
@@ -152,7 +165,8 @@ check_and_write <- function(
     infile,
     lim_column,
     min_detection_limit,
-    directed
+    directed,
+    log_scale = FALSE
 ) {
     df_pairs <- setDT(arrow::read_parquet(
         infile,
@@ -168,7 +182,8 @@ check_and_write <- function(
         min_detection_limit,
         lim_column,
         directed,
-        steps = 40
+        steps = 40,
+        log_scale = log_scale
     )
 
     rm(df_pairs)
@@ -210,7 +225,6 @@ check_and_write <- function(
         }
     })
 
-    # fits[[limit]][[role]][[element]] -> one table with detection and role columns
     collect <- function(element) {
         rbindlist(lapply(names(fits), function(limit) {
             rbindlist(lapply(names(fits[[limit]]), function(role) {
@@ -246,7 +260,8 @@ main <- function() {
             snakemake@input$pod_data,
             "lower_bound_pod",
             snakemake@params$min_limit,
-            directed
+            directed,
+            log_scale = TRUE
         )
     } else {
         check_and_write(

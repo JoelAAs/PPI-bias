@@ -66,6 +66,15 @@ def annotate_common_contaminant(df):
 
     return df
 
+def annotate_IDRs(df):
+    mobi_df = pd.read_csv(
+        snakemake.input.mobi_data, sep="\t", usecols=["uniprot_id", "disorder_fraction"]
+    ).rename({"uniprot_id": "protein"}, axis=1)
+    mobi_df["disorded"] = mobi_df["disorder_fraction"] > 0.3
+    del mobi_df["disorder_fraction"]
+    df = df.merge(mobi_df, on="protein", how="left")
+    return df
+
 
 def annotate_ms(df):
     df = annotate_abundance(df)
@@ -73,6 +82,7 @@ def annotate_ms(df):
     df = annotate_nucleotide_binding(df)
     df = annotate_common_contaminant(df)
     df = annotate_crapome_status(df)
+    df = annotate_IDRs(df)
     return df
 
 # y2h
@@ -100,6 +110,7 @@ def annotate_y2h(df):
     df = annotate_nucleoplasm_localisation(df)
     df = annotate_folding(df)
     df = annotate_coactive_tf(df)
+    df = annotate_IDRs(df)
     return df
 
 
@@ -129,8 +140,8 @@ def main():
         raise ValueError(f"Unkown dataset: {dataset}")
 
     features_to_test = {
-        "ms": ["abundance", "folding_proteins", "nulc_binding", "contaminant", "crapome"],
-        "y2h": ["nucleoplasm", "folding_proteins", "coac_tfs"],
+        "ms": ["abundance", "folding_proteins", "nulc_binding", "contaminant", "crapome", "disorded"],
+        "y2h": ["nucleoplasm", "folding_proteins", "coac_tfs", "disorded"],
     }[dataset]
 
     feature_res = []
@@ -173,4 +184,6 @@ def main():
     df_protein_effects.to_csv(snakemake.output.annotated, sep="\t", index=False)
     feature_res.to_csv(snakemake.output.tests, sep="\t", index=False)
 
-main()
+
+if __name__ == "__main__":
+    main()

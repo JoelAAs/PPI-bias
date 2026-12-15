@@ -115,21 +115,29 @@ rule all:
             dataset=["ms", "y2h"]),
         expand("work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_pdist.svg",
             dataset=["ms", "y2h"]),
-    
+        expand("work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{source}_feature_degree_tests.svg",
+            source=["fdr", "pod"]),
+
+
         # Degree comparison
         expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{dataset}_detectability_plot.svg",
             dataset=["ms", "y2h"]),
-        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{network_type}_{dataset}_{source}_degree_plot.svg",
-            network_type="undirectional",
-            dataset="ms",
-            source=["pod", "fdr"]),
-        # expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_pvalues.tsv",
-        #     dataset=["ms", "y2h"]),
+        expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/single/{dataset}.svg",
+            dataset=["y2h", "ms"]), #Supplement examples fits
 
-        # expand("work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/{network_type}_{dataset}_detectability_pvalues.tsv",
-        #     source=["pod", "fdr"],
-        #     network_type="undirectional",
-        #     dataset="ms"),
+
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/directional_ms_pod_degree_plot.svg",
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/directional_y2h_pod_degree_plot.svg",
+
+
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/directional_flat_pod_degree_plot.svg",
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/directional_ms_fdr_degree_plot.svg",
+        
+        expand(
+            "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/single/{dataset}_pod.svg",
+            dataset=["flat", "ms", "y2h"]
+            ),
+        "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/single/ms_fdr.svg",
 
         # Supplementary_plots
         ## Detectiions vs tests

@@ -85,7 +85,7 @@ rule test_detectability_distribution:
 
 rule test_pod_degree_distribution:
     params:
-        min_limit = 0.02,
+        min_limit = 0.008,
     input:
         pod_data = "work_folder/analysis/POD/{network_type}/POD_{dataset}.pq",
     output:
@@ -137,11 +137,43 @@ rule plot_detectability_distribution:
         "scripts/plot_detectability_distribution.R"
 
 
+rule plot_singles_searchspace_detectability:
+    params:
+        limits = [0, 100, 300]
+    input:
+        detectabilites = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability.tsv",
+        model_fits = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{dataset}_detectability_model_fits.tsv",
+    output:
+        plot = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/single/{dataset}.svg",
+    conda:
+        "R"
+    script:
+        "scripts/plot_single_pl_dist_test.R"
+
+
+rule plot_singles_searchspace_degree:
+    params:
+        pod_lims = [0.008, 0.08, 0.15],
+        fdr_lim = [-2.2, 0, 4]
+    input:
+        detectabilites = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/directional_{dataset}_detectability.tsv",
+        model_fits = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/directional_{dataset}_detectability_model_fits.tsv",
+    output:
+        plot = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/single/{dataset}_{source}.svg",
+    conda:
+        "R"
+    script:
+        "scripts/plot_single_pl_dist_test.R"
+
+
+
 rule plot_degree_distribution:
     input:
-        p_values = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/{network_type}_{dataset}_detectability_pvalues.tsv",
+        p_values = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/directional_{dataset}_detectability_pvalues.tsv",
+        correlations = "work_folder/analysis/ProteinPromiscuity/detection_distribution/{source}/directional_{dataset}_detectability_correlations.tsv",
     output:
-        plot_dristib = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/{network_type}_{dataset}_{source}_degree_plot.svg",
+        plot_dristib = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/directional_{dataset}_{source}_degree_plot.svg",
+        plot_cor = "work_folder/analysis/ProteinPromiscuity/detection_distribution/plots/directional_{dataset}_{source}_degree_correlation.svg",
     conda:
         "R"
     resources:
