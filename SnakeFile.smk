@@ -110,6 +110,13 @@ rule all:
         # Shared annotation
         expand("work_folder/analysis/shared_annotation_proportions/plots/{network_type}_OR.svg", network_type=network_types),
 
+        # Benchmarking
+        "work_folder/analysis/other_methods/leave_out/fdr_for.csv",
+        "work_folder/analysis/other_methods/precision/plots/precision.svg",
+        "work_folder/analysis/predicted_interactions/precision/plot/pod_fdr.svg",
+        "work_folder/analysis/predicted_interactions/spike/pod_domain_enrichment.tsv",
+        "work_folder/analysis/predicted_interactions/spike/fdr_domain_enrichment.tsv",
+
         # Protein promiscuity
         expand("work_folder/analysis/ProteinPromiscuity/autoactivators/plot/{dataset}_feature_tests.svg",
             dataset=["ms", "y2h"]),
